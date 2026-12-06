@@ -162,7 +162,7 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>IBD &amp; 綠色清單（尚未突破）Lightweight Charts 監控看板</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
@@ -343,11 +343,49 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
     border-radius: 8px;
   }}
   .legend-item {{ display: flex; align-items: center; gap: 6px; }}
+  .legend-tip {{ margin-left: auto; }}
   .swatch {{ width: 16px; height: 2px; display: inline-block; }}
   .swatch.bp {{ background: var(--blue); height: 2.5px; }}
   .swatch.sl {{ border-top: 2px dashed var(--pink); background: transparent; }}
   .swatch.ema21 {{ background: var(--purple); }}
   .swatch.sma50 {{ background: var(--amber); }}
+
+  /* Quick jump ticker strip */
+  .jump-strip {{
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 0 14px;
+  }}
+  .jump-strip::-webkit-scrollbar {{ display: none; }}
+  .jump-chip {{
+    flex: 0 0 auto;
+    background: var(--bg-low);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }}
+  .jump-chip:hover, .jump-chip:active {{
+    border-color: var(--blue);
+    background: var(--card-high);
+  }}
+  .jump-chip .j-dist {{
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+  }}
+  .jump-chip .j-dist.near {{ color: var(--amber); }}
 
   /* Chart Grid */
   .chart-grid {{
@@ -384,6 +422,14 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
     align-items: flex-start;
     gap: 10px;
   }}
+  .card-title-row {{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }}
+  .mobile-only {{ display: none !important; }}
   .sym-line {{
     display: flex;
     align-items: center;
@@ -454,6 +500,7 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
     position: relative;
     width: 100%;
     height: 310px;
+    touch-action: pan-y;
   }}
   .cols-1 .chart-wrap {{ height: 420px; }}
   .cols-3 .chart-wrap {{ height: 265px; }}
@@ -528,6 +575,135 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
     border-top: 1px solid var(--border);
     padding-top: 12px;
   }}
+
+  /* Mobile Optimization (<= 640px) */
+  @media (max-width: 640px) {{
+    body {{
+      padding: 12px 10px calc(28px + env(safe-area-inset-bottom));
+    }}
+    .topbar {{
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }}
+    .title-block .kicker {{ font-size: 10px; }}
+    .title-block h1 {{ font-size: 17px; line-height: 1.3; }}
+    .title-block .subtitle {{ font-size: 11px; line-height: 1.4; }}
+
+    .kpi-strip {{
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }}
+    .kpi-pill {{
+      min-width: 0;
+      padding: 8px 10px;
+    }}
+    .kpi-pill .val {{ font-size: 16px; }}
+
+    .controls {{
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      margin-bottom: 10px;
+    }}
+    .tabs {{
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: 100%;
+    }}
+    .tab-btn {{
+      font-size: 12px;
+      padding: 8px 4px;
+      text-align: center;
+      white-space: nowrap;
+    }}
+    .right-controls {{
+      width: 100%;
+      justify-content: space-between;
+      gap: 6px;
+    }}
+    .ctrl-group {{
+      padding: 4px 6px;
+      font-size: 11px;
+    }}
+    .ctrl-btn {{
+      font-size: 11px;
+      padding: 5px 7px;
+    }}
+    #layoutControls {{ display: none; }}
+
+    .legend-bar {{
+      gap: 10px 14px;
+      font-size: 11px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+    }}
+    .legend-tip {{ display: none; }}
+
+    .chart-grid {{ gap: 12px; }}
+
+    .card-header {{
+      flex-direction: column;
+      align-items: stretch;
+      padding: 10px 12px;
+      gap: 8px;
+    }}
+    .card-title-row {{ width: 100%; }}
+    .desktop-only {{ display: none !important; }}
+    .mobile-only {{
+      display: inline-flex !important;
+      align-items: center;
+      flex-shrink: 0;
+      padding: 5px 10px;
+    }}
+    .sym-ticker {{ font-size: 17px; }}
+    .sector-tag {{ font-size: 11px; padding: 2px 6px; }}
+
+    .price-stats {{
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      text-align: center;
+      background: var(--bg-low);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 4px;
+      width: 100%;
+    }}
+    .stat-col .s-lbl {{ font-size: 10px; }}
+    .stat-col .s-val {{ font-size: 12.5px; }}
+
+    .chart-wrap {{ height: 265px !important; }}
+    .ohlc-overlay {{
+      top: 6px;
+      left: 6px;
+      right: 54px;
+      font-size: 10px;
+      gap: 5px;
+      padding: 2px 6px;
+    }}
+    .card-footer {{
+      padding: 8px 12px;
+      font-size: 11px;
+    }}
+
+    /* Fullscreen mobile modal */
+    .modal-backdrop {{ padding: 0; }}
+    .modal-box {{
+      width: 100vw;
+      height: 100dvh;
+      border-radius: 0;
+      border: none;
+    }}
+    .modal-chart {{
+      flex: 1;
+      height: auto;
+      min-height: 320px;
+      touch-action: none;
+    }}
+  }}
 </style>
 </head>
 <body>
@@ -544,8 +720,8 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
 <div class="controls">
   <div class="tabs" id="listTabs">
     <button class="tab-btn active" data-tab="all">全部未突破</button>
-    <button class="tab-btn" data-tab="green">🟢 綠色清單（未突破）</button>
-    <button class="tab-btn" data-tab="ibd">📈 IBD 買點近 14 天（未突破）</button>
+    <button class="tab-btn" data-tab="green">🟢 綠色清單</button>
+    <button class="tab-btn" data-tab="ibd">📈 IBD 近14天</button>
   </div>
 
   <div class="right-controls">
@@ -584,8 +760,10 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
   <div class="legend-item"><span class="swatch sl"></span> 止損線（Stop Loss）</div>
   <div class="legend-item"><span class="swatch ema21"></span> 21 EMA</div>
   <div class="legend-item"><span class="swatch sma50"></span> 50 SMA</div>
-  <div class="legend-item" style="margin-left:auto;">💡 拖曳可平移、滾輪可縮放、點擊右上「放大」可全螢幕檢視</div>
+  <div class="legend-item legend-tip">💡 拖曳可平移、滾輪可縮放、點擊右上「放大」可全螢幕檢視</div>
 </div>
+
+<div class="jump-strip" id="jumpStrip"></div>
 
 <div class="chart-grid cols-2" id="chartGrid"></div>
 
@@ -605,15 +783,16 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
 <script>
 const APP_DATA = {data_json};
 
-const RIGHT_OFFSET_BARS = 14; // 最後一根 K 棒右邊固定留白 14 根 K 棒寬度
+const IS_MOBILE = window.matchMedia("(max-width: 640px)").matches;
+const RIGHT_OFFSET_BARS = IS_MOBILE ? 10 : 14; // 最後一根 K 棒右邊固定留白
 
 const state = {{
   tab: "all",
   sort: "dist",
-  visibleBars: 90,
+  visibleBars: IS_MOBILE ? 55 : 90,
   showEma21: true,
   showSma50: true,
-  cols: 2,
+  cols: IS_MOBILE ? 1 : 2,
   charts: [],
   modalChart: null,
 }};
@@ -897,26 +1076,32 @@ function openModal(item) {{
   if (item.source) metaParts.push(item.source);
 
   header.innerHTML = `
-    <div>
-      <div class="sym-line">
-        <span class="sym-ticker" style="font-size:22px;">${{item.symbol}}</span>
-        ${{item.sector ? `<span class="sector-tag">${{item.sector}}</span>` : ""}}
-        ${{badgeHtml(item)}}
+    <div class="card-title-row">
+      <div>
+        <div class="sym-line">
+          <span class="sym-ticker" style="font-size:20px;">${{item.symbol}}</span>
+          ${{item.sector ? `<span class="sector-tag">${{item.sector}}</span>` : ""}}
+          ${{badgeHtml(item)}}
+        </div>
+        <div class="meta-line">${{metaParts.join(" · ")}}</div>
       </div>
-      <div class="meta-line">${{metaParts.join(" · ")}}</div>
+      <button class="close-btn mobile-only" id="modalCloseBtnMobile">關閉</button>
     </div>
     <div class="price-stats tnum">
       <div class="stat-col"><div class="s-lbl">收盤</div><div class="s-val">$${{item.spot.toFixed(2)}}</div></div>
       <div class="stat-col"><div class="s-lbl">買點線</div><div class="s-val bp">$${{item.buyPoint.toFixed(2)}}</div></div>
       <div class="stat-col"><div class="s-lbl">距買點</div><div class="s-val ${{Math.abs(item.distPct) <= 3 ? "near" : ""}}">${{item.distPct.toFixed(2)}}%</div></div>
-      <div class="stat-col"><div class="s-lbl">止損線</div><div class="s-val sl">$${{item.stopLoss.toFixed(2)}} (${{item.stopPct.toFixed(1)}}%)</div></div>
-      <button class="close-btn" id="modalCloseBtn">關閉 ESC</button>
+      <div class="stat-col"><div class="s-lbl">止損線</div><div class="s-val sl">$${{item.stopLoss.toFixed(2)}}</div></div>
+      <button class="close-btn desktop-only" id="modalCloseBtn">關閉 ESC</button>
     </div>
   `;
   footer.textContent = item.analysis || "—";
 
   backdrop.classList.add("open");
-  document.getElementById("modalCloseBtn").onclick = closeModal;
+  const deskClose = document.getElementById("modalCloseBtn");
+  const mobClose = document.getElementById("modalCloseBtnMobile");
+  if (deskClose) deskClose.onclick = closeModal;
+  if (mobClose) mobClose.onclick = closeModal;
 
   // Clear old canvas except overlay
   Array.from(wrap.children).forEach(ch => {{ if (ch !== ohlc) ch.remove(); }});
@@ -942,9 +1127,25 @@ function renderGrid() {{
 
   const items = sortItems(buildCombinedList());
 
+  // Render quick jump strip
+  const jumpStrip = document.getElementById("jumpStrip");
+  jumpStrip.innerHTML = items.map(item => `
+    <button class="jump-chip tnum" data-target="card-${{item.symbol}}">
+      <span>${{item.symbol}}</span>
+      <span class="j-dist ${{Math.abs(item.distPct) <= 3 ? "near" : ""}}">${{item.distPct.toFixed(1)}}%</span>
+    </button>
+  `).join("");
+  jumpStrip.querySelectorAll(".jump-chip").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      const el = document.getElementById(btn.dataset.target);
+      if (el) el.scrollIntoView({{ behavior: "smooth", block: "start" }});
+    }});
+  }});
+
   for (const item of items) {{
     const card = document.createElement("div");
     card.className = "chart-card";
+    card.id = `card-${{item.symbol}}`;
 
     const metaParts = [item.date];
     if (item.company) metaParts.push(item.company);
@@ -952,13 +1153,16 @@ function renderGrid() {{
 
     card.innerHTML = `
       <div class="card-header">
-        <div>
-          <div class="sym-line">
-            <span class="sym-ticker">${{item.symbol}}</span>
-            ${{item.sector ? `<span class="sector-tag">${{item.sector}}</span>` : ""}}
-            ${{badgeHtml(item)}}
+        <div class="card-title-row">
+          <div>
+            <div class="sym-line">
+              <span class="sym-ticker">${{item.symbol}}</span>
+              ${{item.sector ? `<span class="sector-tag">${{item.sector}}</span>` : ""}}
+              ${{badgeHtml(item)}}
+            </div>
+            <div class="meta-line">${{metaParts.join(" · ")}}</div>
           </div>
-          <div class="meta-line">${{metaParts.join(" · ")}}</div>
+          <button class="expand-btn mobile-only">放大</button>
         </div>
         <div class="price-stats tnum">
           <div class="stat-col">
@@ -977,7 +1181,7 @@ function renderGrid() {{
             <div class="s-lbl">止損</div>
             <div class="s-val sl">$${{item.stopLoss.toFixed(2)}}</div>
           </div>
-          <button class="expand-btn">放大</button>
+          <button class="expand-btn desktop-only">放大</button>
         </div>
       </div>
       <div class="chart-wrap">
@@ -986,7 +1190,7 @@ function renderGrid() {{
       <div class="card-footer">${{item.analysis || "—"}}</div>
     `;
 
-    card.querySelector(".expand-btn").addEventListener("click", () => openModal(item));
+    card.querySelectorAll(".expand-btn").forEach(btn => btn.addEventListener("click", () => openModal(item)));
     grid.appendChild(card);
 
     const chartWrap = card.querySelector(".chart-wrap");
@@ -1046,6 +1250,11 @@ document.getElementById("modalBackdrop").addEventListener("click", (e) => {{
 }});
 document.addEventListener("keydown", (e) => {{
   if (e.key === "Escape") closeModal();
+}});
+
+// Sync initial range button active state for mobile (55 bars) vs desktop (90 bars)
+document.querySelectorAll("#rangeControls .ctrl-btn").forEach(btn => {{
+  btn.classList.toggle("active", Number(btn.dataset.bars) === state.visibleBars);
 }});
 
 renderKpis();
