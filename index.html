@@ -499,9 +499,12 @@ const APP_DATA = {"generatedAt": "2026-12-07 00:29", "lastMarketDate": "2026-12-
 
 const IS_MOBILE = window.matchMedia("(max-width: 640px)").matches;
 
-function calcRightOffset(barsToShow) {
-  // 預留約 8% 右側空間，讓 K 棒靠右且與買點／止損文字保持舒適間距
-  return Math.max(4, Math.round(barsToShow * 0.08));
+function calcRightOffset(barsToShow, containerWidth) {
+  // 依畫布實際像素寬度計算，永遠預留至少 46px（或 8% 寬度）給右側「買點／-X.X%」標籤與留白
+  const plotW = Math.max(200, (containerWidth || 340) - 62);
+  const targetPx = Math.max(46, plotW * 0.08);
+  const barPx = Math.max(0.3, (plotW - targetPx) / barsToShow);
+  return Math.max(6, Math.ceil(targetPx / barPx));
 }
 
 const state = {
@@ -596,7 +599,7 @@ function createStockChart(container, overlayEl, item, isModal = false) {
 
   const total = bars.length;
   const barsToShow = isModal ? Math.min(total, 180) : Math.min(total, state.visibleBars);
-  const rightPad = calcRightOffset(barsToShow);
+  const rightPad = calcRightOffset(barsToShow, container.clientWidth);
 
   const chart = LightweightCharts.createChart(container, {
     width: container.clientWidth,
@@ -624,7 +627,7 @@ function createStockChart(container, overlayEl, item, isModal = false) {
       borderColor: "rgba(173, 201, 235, 0.14)",
       rightOffset: rightPad,
       barSpacing: isModal ? 9 : 7,
-      minBarSpacing: 3,
+      minBarSpacing: 0.25,
       timeVisible: false,
       rightBarStaysOnScroll: false,
     },
