@@ -500,8 +500,8 @@ const APP_DATA = {"generatedAt": "2026-12-07 00:15", "lastMarketDate": "2026-12-
 const IS_MOBILE = window.matchMedia("(max-width: 640px)").matches;
 
 function calcRightOffset(barsToShow) {
-  // 預留約 12% 右側空間，讓 K 棒靠右且與買點／止損文字保持舒適間距
-  return Math.max(IS_MOBILE ? 7 : 9, Math.round(barsToShow * 0.12));
+  // 預留約 8% 右側空間，讓 K 棒靠右且與買點／止損文字保持舒適間距
+  return Math.max(4, Math.round(barsToShow * 0.08));
 }
 
 const state = {
