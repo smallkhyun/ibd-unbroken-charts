@@ -818,7 +818,7 @@ function createStockChart(container, overlayEl, item, isModal = false) {
     lineWidth: 2,
     lineStyle: LightweightCharts.LineStyle.Solid,
     axisLabelVisible: true,
-    title: `買點 ${item.buyPoint.toFixed(2)}`,
+    title: "買點",
   });
 
   // Stop Loss Price Line (止損線：粉紅線)
@@ -828,7 +828,7 @@ function createStockChart(container, overlayEl, item, isModal = false) {
     lineWidth: 2,
     lineStyle: LightweightCharts.LineStyle.Dashed,
     axisLabelVisible: true,
-    title: `止損 ${item.stopLoss.toFixed(2)} (${item.stopPct.toFixed(1)}%)`,
+    title: `${item.stopPct.toFixed(1)}%`,
   });
 
   // Set visible range with guaranteed right padding after last bar
