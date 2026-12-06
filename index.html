@@ -453,9 +453,9 @@
 
     <div class="ctrl-group" id="rangeControls">
       <span>區間：</span>
-      <button class="ctrl-btn" data-bars="63">3M</button>
-      <button class="ctrl-btn active" data-bars="126">6M</button>
-      <button class="ctrl-btn" data-bars="252">1Y</button>
+      <button class="ctrl-btn" data-range="3m">3M</button>
+      <button class="ctrl-btn active" data-range="6m">6M</button>
+      <button class="ctrl-btn" data-range="1y">1Y 週K</button>
     </div>
 
     <div class="ctrl-group" id="maControls">
@@ -500,17 +500,65 @@ const APP_DATA = {"generatedAt": "2026-12-07 00:29", "lastMarketDate": "2026-12-
 const IS_MOBILE = window.matchMedia("(max-width: 640px)").matches;
 
 function calcRightOffset(barsToShow, containerWidth) {
-  // 依畫布實際像素寬度計算，永遠預留至少 46px（或 8% 寬度）給右側「買點／-X.X%」標籤與留白
+  // 依畫布實際像素寬度計算，永遠預留至少 56px（或 8% 寬度）給右側「買點／-X.X%」標籤與留白
   const plotW = Math.max(200, (containerWidth || 340) - 62);
-  const targetPx = Math.max(46, plotW * 0.08);
+  const targetPx = Math.max(56, plotW * 0.08);
   const barPx = Math.max(0.3, (plotW - targetPx) / barsToShow);
   return Math.max(6, Math.ceil(targetPx / barPx));
+}
+
+function aggregateToWeekly(dailyBars) {
+  const weeks = [];
+  let curKey = null;
+  let cur = null;
+  for (const b of dailyBars) {
+    const d = new Date(b.time + "T00:00:00Z");
+    const day = d.getUTCDay();
+    const diffToMon = (day + 6) % 7;
+    const mon = new Date(d);
+    mon.setUTCDate(d.getUTCDate() - diffToMon);
+    const key = mon.toISOString().slice(0, 10);
+    if (key !== curKey) {
+      if (cur) weeks.push(cur);
+      curKey = key;
+      cur = {
+        time: b.time,
+        open: b.open,
+        high: b.high,
+        low: b.low,
+        close: b.close,
+        volume: b.volume,
+        ema21: null,
+        sma50: null,
+        volMa50: null,
+      };
+    } else {
+      cur.time = b.time;
+      cur.high = Math.max(cur.high, b.high);
+      cur.low = Math.min(cur.low, b.low);
+      cur.close = b.close;
+      cur.volume += b.volume;
+    }
+  }
+  if (cur) weeks.push(cur);
+  for (let i = 0; i < weeks.length; i++) {
+    if (i >= 9) {
+      let sumC = 0, sumV = 0;
+      for (let j = i - 9; j <= i; j++) {
+        sumC += weeks[j].close;
+        sumV += weeks[j].volume;
+      }
+      weeks[i].sma50 = +(sumC / 10).toFixed(2);
+      weeks[i].volMa50 = Math.round(sumV / 10);
+    }
+  }
+  return weeks;
 }
 
 const state = {
   tab: "all",
   sort: "order",
-  visibleBars: IS_MOBILE ? 63 : 126,
+  range: IS_MOBILE ? "3m" : "6m",
   showEma21: true,
   showSma50: true,
   cols: IS_MOBILE ? 1 : 2,
@@ -591,15 +639,18 @@ function formatOhlcText(bar, prevClose) {
 }
 
 function createStockChart(container, overlayEl, item, isModal = false) {
-  const bars = APP_DATA.ohlcv[item.symbol] || [];
-  if (!bars.length) {
+  const rawDaily = APP_DATA.ohlcv[item.symbol] || [];
+  if (!rawDaily.length) {
     container.innerHTML = `<div style="padding:40px;color:#9aa7c7;text-align:center;">查無 ${item.symbol} K 線資料</div>`;
     return null;
   }
 
+  const isWeekly = !isModal && state.range === "1y";
+  const bars = isWeekly ? aggregateToWeekly(rawDaily) : rawDaily;
   const total = bars.length;
-  const barsToShow = isModal ? Math.min(total, 180) : Math.min(total, state.visibleBars);
-  const rightPad = calcRightOffset(barsToShow, container.clientWidth);
+  const targetBars = isModal ? 126 : (state.range === "3m" ? 63 : (state.range === "6m" ? 126 : 52));
+  const barsToShow = Math.min(total, targetBars);
+  let rightPad = calcRightOffset(barsToShow, container.clientWidth);
 
   const chart = LightweightCharts.createChart(container, {
     width: container.clientWidth,
@@ -683,7 +734,7 @@ function createStockChart(container, overlayEl, item, isModal = false) {
     value: b.volMa50,
   })));
 
-  if (state.showEma21) {
+  if (state.showEma21 && !isWeekly) {
     const emaSeries = chart.addLineSeries({
       color: "#a78bfa",
       lineWidth: 1.5,
@@ -749,7 +800,16 @@ function createStockChart(container, overlayEl, item, isModal = false) {
 
   const ro = new ResizeObserver(() => {
     if (container.clientWidth > 0 && container.clientHeight > 0) {
-      chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
+      rightPad = calcRightOffset(barsToShow, container.clientWidth);
+      chart.applyOptions({
+        width: container.clientWidth,
+        height: container.clientHeight,
+        timeScale: { rightOffset: rightPad },
+      });
+      chart.timeScale().setVisibleLogicalRange({
+        from: Math.max(0, total - barsToShow),
+        to: total - 1 + rightPad,
+      });
     }
   });
   ro.observe(container);
@@ -806,7 +866,6 @@ function openModal(item) {
 
   const metaParts = [];
   if (item.date) metaParts.push(item.date);
-  if (item.buyDate) metaParts.push(`買入 ${item.buyDate}`);
   if (item.tvSection) metaParts.push(item.tvSection);
 
   header.innerHTML = `
@@ -936,7 +995,7 @@ document.querySelectorAll("#rangeControls .ctrl-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll("#rangeControls .ctrl-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    state.visibleBars = Number(btn.dataset.bars);
+    state.range = btn.dataset.range;
     renderGrid();
   });
 });
@@ -965,7 +1024,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeModal();
 });
 document.querySelectorAll("#rangeControls .ctrl-btn").forEach(btn => {
-  btn.classList.toggle("active", Number(btn.dataset.bars) === state.visibleBars);
+  btn.classList.toggle("active", btn.dataset.range === state.range);
 });
 
 renderKpis();
