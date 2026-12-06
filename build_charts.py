@@ -505,23 +505,19 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
   .cols-1 .chart-wrap {{ height: 420px; }}
   .cols-3 .chart-wrap {{ height: 265px; }}
 
-  .ohlc-overlay {{
-    position: absolute;
-    top: 8px;
-    left: 10px;
-    z-index: 5;
-    pointer-events: none;
+  .ohlc-bar {{
+    padding: 5px 14px;
+    background: #0e1628;
+    border-bottom: 1px solid var(--border);
     font-size: 11px;
     color: var(--muted);
-    background: rgba(11, 19, 38, 0.72);
-    padding: 3px 8px;
-    border-radius: 5px;
-    backdrop-filter: blur(4px);
     display: flex;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
+    align-items: center;
+    min-height: 26px;
   }}
-  .ohlc-overlay span b {{ color: var(--text); font-weight: 600; }}
+  .ohlc-bar span b {{ color: var(--text); font-weight: 600; }}
 
   .card-footer {{
     padding: 9px 14px;
@@ -676,13 +672,10 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
     .stat-col .s-val {{ font-size: 12.5px; }}
 
     .chart-wrap {{ height: 265px !important; }}
-    .ohlc-overlay {{
-      top: 6px;
-      left: 6px;
-      right: 54px;
-      font-size: 10px;
-      gap: 5px;
-      padding: 2px 6px;
+    .ohlc-bar {{
+      padding: 5px 12px;
+      font-size: 10.5px;
+      gap: 6px 8px;
     }}
     .card-footer {{
       padding: 8px 12px;
@@ -773,9 +766,8 @@ def build_html(green_items, ibd_items, ohlcv, no_bp_notes):
 <div class="modal-backdrop" id="modalBackdrop">
   <div class="modal-box">
     <div class="card-header" id="modalHeader"></div>
-    <div class="modal-chart" id="modalChartWrap">
-      <div class="ohlc-overlay tnum" id="modalOhlc"></div>
-    </div>
+    <div class="ohlc-bar tnum" id="modalOhlc"></div>
+    <div class="modal-chart" id="modalChartWrap"></div>
     <div class="card-footer" id="modalFooter"></div>
   </div>
 </div>
@@ -905,7 +897,7 @@ function createStockChart(container, overlayEl, item, isModal = false) {{
     }},
     rightPriceScale: {{
       borderColor: "rgba(173, 201, 235, 0.14)",
-      scaleMargins: {{ top: 0.10, bottom: 0.22 }},
+      scaleMargins: {{ top: 0.12, bottom: 0.22 }},
     }},
     timeScale: {{
       borderColor: "rgba(173, 201, 235, 0.14)",
@@ -1103,8 +1095,8 @@ function openModal(item) {{
   if (deskClose) deskClose.onclick = closeModal;
   if (mobClose) mobClose.onclick = closeModal;
 
-  // Clear old canvas except overlay
-  Array.from(wrap.children).forEach(ch => {{ if (ch !== ohlc) ch.remove(); }});
+  // Clear old modal canvas
+  wrap.innerHTML = "";
   requestAnimationFrame(() => {{
     state.modalChart = createStockChart(wrap, ohlc, item, true);
   }});
@@ -1184,9 +1176,8 @@ function renderGrid() {{
           <button class="expand-btn desktop-only">放大</button>
         </div>
       </div>
-      <div class="chart-wrap">
-        <div class="ohlc-overlay tnum"></div>
-      </div>
+      <div class="ohlc-bar tnum"></div>
+      <div class="chart-wrap"></div>
       <div class="card-footer">${{item.analysis || "—"}}</div>
     `;
 
@@ -1194,7 +1185,7 @@ function renderGrid() {{
     grid.appendChild(card);
 
     const chartWrap = card.querySelector(".chart-wrap");
-    const ohlcEl = card.querySelector(".ohlc-overlay");
+    const ohlcEl = card.querySelector(".ohlc-bar");
     const inst = createStockChart(chartWrap, ohlcEl, item, false);
     if (inst) state.charts.push(inst);
   }}
