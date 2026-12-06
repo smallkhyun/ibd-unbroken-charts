@@ -170,8 +170,8 @@
   .legend-item { display: flex; align-items: center; gap: 6px; }
   .legend-tip { margin-left: auto; }
   .swatch { width: 16px; height: 2px; display: inline-block; }
-  .swatch.bp { border-top: 1px dotted var(--white-line); background: transparent; }
-  .swatch.sl { border-top: 1px dotted var(--pink); background: transparent; }
+  .swatch.bp { border-top: 1px dashed var(--white-line); background: transparent; }
+  .swatch.sl { border-top: 1px dashed var(--pink); background: transparent; }
   .swatch.ema21 { background: var(--purple); }
   .swatch.sma50 { background: var(--amber); }
   .swatch.volma { background: var(--blue); }
@@ -500,8 +500,8 @@ const APP_DATA = {"generatedAt": "2026-12-07 00:15", "lastMarketDate": "2026-12-
 const IS_MOBILE = window.matchMedia("(max-width: 640px)").matches;
 
 function calcRightOffset(barsToShow) {
-  // 依所選區間等比例預留右側約 22% 留白，避免最後 K 棒被標線文字遮住
-  return Math.max(IS_MOBILE ? 14 : 18, Math.round(barsToShow * 0.22));
+  // 預留約 12% 右側空間，讓 K 棒靠右且與買點／止損文字保持舒適間距
+  return Math.max(IS_MOBILE ? 7 : 9, Math.round(barsToShow * 0.12));
 }
 
 const state = {
@@ -707,7 +707,7 @@ function createStockChart(container, overlayEl, item, isModal = false) {
       price: item.buyPoint,
       color: "#f8fafc",
       lineWidth: 1,
-      lineStyle: LightweightCharts.LineStyle.Dotted,
+      lineStyle: LightweightCharts.LineStyle.Dashed,
       axisLabelVisible: true,
       title: "買點",
     });
@@ -718,7 +718,7 @@ function createStockChart(container, overlayEl, item, isModal = false) {
       price: item.stopLoss,
       color: "#f472b6",
       lineWidth: 1,
-      lineStyle: LightweightCharts.LineStyle.Dotted,
+      lineStyle: LightweightCharts.LineStyle.Dashed,
       axisLabelVisible: true,
       title: item.stopPct !== null ? `${item.stopPct.toFixed(1)}%` : "止損",
     });
