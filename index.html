@@ -317,14 +317,14 @@
 
   .vol-pill {
     position: absolute;
-    right: 6px;
+    right: 68px;
     bottom: 28px;
     z-index: 6;
     pointer-events: none;
     background: rgba(15, 23, 42, 0.88);
     border: 1px solid rgba(56, 189, 248, 0.45);
     color: #e2e8f0;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     padding: 2px 6px;
     border-radius: 4px;
@@ -808,7 +808,13 @@ function createStockChart(container, overlayEl, item, isModal = false) {
   const prevBarClose = total > 1 ? bars[total - 2].close : lastBar.open;
   overlayEl.innerHTML = formatOhlcText(lastBar, prevBarClose);
 
-  // 下方交易量最後一根標籤：顯示成交量與均量（MA50 / 週線 MA10）差異 %
+  // 下方交易量最後一根標籤：顯示成交量與均量（MA50 / 週線 MA10）差異 %，貼齊價格軸左側不超出
+  let vPill = null;
+  const syncVolPillPos = () => {
+    if (!vPill) return;
+    const axisW = chart.priceScale("right").width() || 60;
+    vPill.style.right = `${Math.ceil(axisW) + 6}px`;
+  };
   if (lastBar) {
     const volText = lastBar.volume >= 1e6
       ? (lastBar.volume / 1e6).toFixed(2) + "M"
@@ -820,10 +826,11 @@ function createStockChart(container, overlayEl, item, isModal = false) {
       const cls = diffPct >= 0 ? "vp-up" : "vp-dn";
       diffHtml = ` <span class="${cls}">(${sign}${diffPct}%)</span>`;
     }
-    const vPill = document.createElement("div");
+    vPill = document.createElement("div");
     vPill.className = "vol-pill tnum";
     vPill.innerHTML = `${volText}${diffHtml}`;
     container.appendChild(vPill);
+    requestAnimationFrame(syncVolPillPos);
   }
 
   chart.subscribeCrosshairMove((param) => {
@@ -847,6 +854,7 @@ function createStockChart(container, overlayEl, item, isModal = false) {
         from: Math.max(0, total - barsToShow),
         to: total - 1 + rightPad,
       });
+      syncVolPillPos();
     }
   });
   ro.observe(container);
