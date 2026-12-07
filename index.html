@@ -315,42 +315,28 @@
   .cols-1 .chart-wrap { height: 420px; }
   .cols-3 .chart-wrap { height: 265px; }
 
-  .vol-strip {
-    padding: 6px 14px;
-    background: #131b2e;
-    border-top: 1px solid var(--border);
-    font-size: 11px;
-    color: var(--muted);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .vol-strip .vs-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .vol-strip b { color: var(--text); font-weight: 700; }
-  .vol-badge {
-    font-size: 11px;
+  .vol-pill {
+    position: absolute;
+    right: 68px;
+    bottom: 26px;
+    z-index: 6;
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #e2e8f0;
+    font-size: 10px;
     font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 999px;
+    line-height: 1.25;
+    padding: 3px 6px;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   }
-  .vol-badge.vp-up {
-    background: rgba(34, 197, 94, 0.16);
-    color: #4ade80;
-    border: 1px solid rgba(34, 197, 94, 0.35);
-  }
-  .vol-badge.vp-dn {
-    background: rgba(239, 68, 68, 0.14);
-    color: #f87171;
-    border: 1px solid rgba(239, 68, 68, 0.32);
-  }
+  .vol-pill .vp-up { color: #4ade80; }
+  .vol-pill .vp-dn { color: #f87171; }
 
   .card-footer {
     padding: 9px 14px;
@@ -450,7 +436,6 @@
 
     .chart-wrap { height: 265px !important; }
     .ohlc-bar { padding: 5px 12px; font-size: 10.5px; gap: 6px 8px; }
-    .vol-strip { padding: 5px 12px; font-size: 10.5px; }
     .card-footer { padding: 8px 12px; font-size: 11px; }
 
     .modal-backdrop { padding: 0; }
@@ -528,7 +513,6 @@
     <div class="card-header" id="modalHeader"></div>
     <div class="ohlc-bar tnum" id="modalOhlc"></div>
     <div class="modal-chart" id="modalChartWrap"></div>
-    <div class="vol-strip tnum" id="modalVolStrip"></div>
     <div class="card-footer" id="modalFooter"></div>
   </div>
 </div>
@@ -677,7 +661,7 @@ function formatOhlcText(bar, prevClose) {
   `;
 }
 
-function createStockChart(container, overlayEl, volStripEl, item, isModal = false) {
+function createStockChart(container, overlayEl, item, isModal = false) {
   const rawDaily = APP_DATA.ohlcv[item.symbol] || [];
   if (!rawDaily.length) {
     container.innerHTML = `<div style="padding:40px;color:#9aa7c7;text-align:center;">查無 ${item.symbol} K 線資料</div>`;
@@ -828,26 +812,29 @@ function createStockChart(container, overlayEl, volStripEl, item, isModal = fals
   const prevBarClose = total > 1 ? bars[total - 2].close : lastBar.open;
   overlayEl.innerHTML = formatOhlcText(lastBar, prevBarClose);
 
-  // 交易量畫布正下方獨立列：顯示最新成交量、均量與均量差異 %（絕不遮擋量棒）
-  if (volStripEl && lastBar) {
-    const fmtV = (v) => v >= 1e6 ? (v / 1e6).toFixed(2) + "M" : (v / 1e3).toFixed(0) + "K";
-    const maLabel = isWeekly ? "10W均量" : "50日均量";
-    const volStr = fmtV(lastBar.volume);
-    const maStr = (lastBar.volMa50 && lastBar.volMa50 > 0) ? fmtV(lastBar.volMa50) : "—";
-    let badgeHtmlStr = "";
+  // 下方交易量最後一根標籤：顯示成交量與均量（MA50 / 週線 MA10）差異 %，貼齊價格軸左側不超出
+  let vPill = null;
+  const syncVolPillPos = () => {
+    if (!vPill) return;
+    const axisW = chart.priceScale("right").width() || 60;
+    vPill.style.right = `${Math.ceil(axisW) + 6}px`;
+  };
+  if (lastBar) {
+    const volText = lastBar.volume >= 1e6
+      ? (lastBar.volume / 1e6).toFixed(2) + "M"
+      : (lastBar.volume / 1e3).toFixed(0) + "K";
+    let diffHtml = "";
     if (lastBar.volMa50 && lastBar.volMa50 > 0) {
       const diffPct = Math.round(((lastBar.volume / lastBar.volMa50) - 1) * 100);
       const sign = diffPct >= 0 ? "+" : "";
       const cls = diffPct >= 0 ? "vp-up" : "vp-dn";
-      badgeHtmlStr = `<span class="vol-badge ${cls}">較均量 ${sign}${diffPct}%</span>`;
+      diffHtml = `<span class="${cls}">${sign}${diffPct}%</span>`;
     }
-    volStripEl.innerHTML = `
-      <div class="vs-left">
-        <span>最新成交量 <b>${volStr}</b></span>
-        <span>${maLabel} <b>${maStr}</b></span>
-      </div>
-      ${badgeHtmlStr}
-    `;
+    vPill = document.createElement("div");
+    vPill.className = "vol-pill tnum";
+    vPill.innerHTML = `<span>${volText}</span>${diffHtml}`;
+    container.appendChild(vPill);
+    requestAnimationFrame(syncVolPillPos);
   }
 
   chart.subscribeCrosshairMove((param) => {
@@ -871,6 +858,7 @@ function createStockChart(container, overlayEl, volStripEl, item, isModal = fals
         from: Math.max(0, total - barsToShow),
         to: total - 1 + rightPad,
       });
+      syncVolPillPos();
     }
   });
   ro.observe(container);
@@ -958,9 +946,8 @@ function openModal(item) {
   if (mobClose) mobClose.onclick = closeModal;
 
   wrap.innerHTML = "";
-  const modalVolStrip = document.getElementById("modalVolStrip");
   requestAnimationFrame(() => {
-    state.modalChart = createStockChart(wrap, ohlc, modalVolStrip, item, true);
+    state.modalChart = createStockChart(wrap, ohlc, item, true);
   });
 }
 
@@ -1028,7 +1015,6 @@ function renderGrid() {
       </div>
       <div class="ohlc-bar tnum"></div>
       <div class="chart-wrap"></div>
-      <div class="vol-strip tnum"></div>
       <div class="card-footer">${item.analysis || "—"}</div>
     `;
 
@@ -1037,8 +1023,7 @@ function renderGrid() {
 
     const chartWrap = card.querySelector(".chart-wrap");
     const ohlcEl = card.querySelector(".ohlc-bar");
-    const volStripEl = card.querySelector(".vol-strip");
-    const inst = createStockChart(chartWrap, ohlcEl, volStripEl, item, false);
+    const inst = createStockChart(chartWrap, ohlcEl, item, false);
     if (inst) state.charts.push(inst);
   }
 }
