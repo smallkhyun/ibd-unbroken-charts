@@ -74,9 +74,27 @@
     padding: 8px 14px;
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
     min-width: 108px;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
   }
+  .kpi-pill:hover {
+    border-color: rgba(173, 201, 235, 0.35);
+    background: var(--card-high);
+  }
+  .kpi-pill.active {
+    background: var(--card-high);
+    border-color: var(--blue);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+  .kpi-pill.active[data-tab="pending"] { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35); }
+  .kpi-pill.active[data-tab="buyzone"] { border-color: var(--green); box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35); }
+  .kpi-pill.active[data-tab="extended"] { border-color: var(--pink); box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.35); }
   .kpi-pill .label { font-size: 10px; color: var(--muted); letter-spacing: 0.04em; }
+  .kpi-pill.active .label { color: var(--text); }
   .kpi-pill .val { font-size: 18px; font-weight: 800; margin-top: 2px; }
   .kpi-pill .val.green { color: var(--green); }
   .kpi-pill .val.blue { color: var(--blue); }
@@ -456,14 +474,7 @@
 </div>
 
 <div class="controls">
-  <div class="tabs" id="listTabs">
-    <button class="tab-btn active" data-tab="all">全部清單</button>
-    <button class="tab-btn" data-tab="pending">待突破</button>
-    <button class="tab-btn" data-tab="buyzone">突破買點（5%內可買入）</button>
-    <button class="tab-btn" data-tab="extended">已突破（超出5%）</button>
-  </div>
-
-  <div class="right-controls">
+  <div class="right-controls" style="width:100%; justify-content:space-between;">
     <div class="ctrl-group">
       <span>排序：</span>
       <select class="ctrl-select" id="sortSelect">
@@ -621,23 +632,32 @@ function renderKpis() {
   const extendedCount = all.filter(x => x.zone === "extended").length;
 
   document.getElementById("kpiStrip").innerHTML = `
-    <div class="kpi-pill">
+    <button type="button" class="kpi-pill ${state.tab === "all" ? "active" : ""}" data-tab="all">
       <span class="label">綠色清單總計</span>
       <span class="val tnum">${all.length} 檔</span>
-    </div>
-    <div class="kpi-pill">
+    </button>
+    <button type="button" class="kpi-pill ${state.tab === "pending" ? "active" : ""}" data-tab="pending">
       <span class="label">待突破 (&lt;0%)</span>
       <span class="val amber tnum">${pendingCount} 檔</span>
-    </div>
-    <div class="kpi-pill">
+    </button>
+    <button type="button" class="kpi-pill ${state.tab === "buyzone" ? "active" : ""}" data-tab="buyzone">
       <span class="label">突破買點 (5%內)</span>
       <span class="val green tnum">${buyzoneCount} 檔</span>
-    </div>
-    <div class="kpi-pill">
+    </button>
+    <button type="button" class="kpi-pill ${state.tab === "extended" ? "active" : ""}" data-tab="extended">
       <span class="label">已突破 (&gt;5%)</span>
       <span class="val tnum" style="color:var(--pink);">${extendedCount} 檔</span>
-    </div>
+    </button>
   `;
+
+  document.querySelectorAll("#kpiStrip .kpi-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#kpiStrip .kpi-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.tab = btn.dataset.tab;
+      renderGrid();
+    });
+  });
 
   document.getElementById("footnote").innerHTML = `
     <div>• <b>三段分類規則</b>：<code>待突破</code>（收盤 &lt; 買點）、<code>突破買點（5%內可買入）</code>（0% ～ +5% 有效買區）、<code>已突破（超出5%）</code>（&gt; +5% 延伸區）。</div>
@@ -1028,14 +1048,6 @@ function renderGrid() {
   }
 }
 
-document.querySelectorAll("#listTabs .tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#listTabs .tab-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.tab = btn.dataset.tab;
-    renderGrid();
-  });
-});
 document.getElementById("sortSelect").addEventListener("change", (e) => {
   state.sort = e.target.value;
   renderGrid();
